@@ -102,7 +102,7 @@ Write the pitch in Estonian. Keep it professional, specific, and actionable. Ref
 
   try {
     const message = await anthropic.messages.create({
-      model: "claude-sonnet-4-5-20250929",
+      model: "claude-sonnet-5",
       max_tokens: 1024,
       messages: [{ role: "user", content: prompt }],
     });
