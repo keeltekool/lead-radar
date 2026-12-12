@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
   const query = searchParams.get("q") || "";
   const location = searchParams.get("location") || "";
   const pageToken = searchParams.get("pageToken") || "";
+  const type = searchParams.get("type") || "";
 
   if (!query && !location && !pageToken) {
     return NextResponse.json({ error: "Query or location required" }, { status: 400 });
@@ -43,6 +44,11 @@ export async function GET(request: NextRequest) {
       languageCode: "et",
       pageSize: 20,
     };
+
+    // Use Google's includedType for precise filtering
+    if (type) {
+      body.includedType = type;
+    }
 
     // For pagination, pass the page token
     if (pageToken) {

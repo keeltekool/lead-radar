@@ -1,0 +1,92 @@
+/*
+ * ============================================
+ * LEAD RADAR — Design Tokens (CSS Variables)
+ * Palette: Midnight Teal
+ * Fonts: DM Sans + JetBrains Mono
+ * ============================================
+ */
+
+:root {
+  /* ---- PRIMARY BRAND COLORS — MIDNIGHT TEAL ---- */
+  --lr-teal-950: #0F2B2E;    /* Deepest dark — navbar bg, primary buttons, headings */
+  --lr-teal-900: #134E4A;    /* Dark — secondary buttons, dark accents */
+  --lr-teal-800: #115E59;    /* Dark mid — borders, secondary text, hover dark */
+  --lr-teal-700: #0F766E;    /* Mid tone — active borders */
+  --lr-teal-600: #0D9488;    /* Mid accent — hover states */
+  --lr-teal-500: #14B8A6;    /* Main accent — CTAs, active nav, links, badges, scores */
+  --lr-teal-400: #2DD4BF;    /* Light accent — hover on accent elements */
+  --lr-teal-300: #5EEAD4;    /* Bright accent — dark mode icon color */
+  --lr-teal-200: #99F6E4;    /* Very light — dark mode text, muted accents */
+  --lr-teal-100: #CCFBF1;    /* Ultra light — tag backgrounds, subtle highlights */
+  --lr-teal-50:  #F0FDFA;    /* Near white — page background, card hover */
+
+  /* ---- NEUTRAL COLORS ---- */
+  --lr-slate-900: #0F172A;
+  --lr-slate-800: #1E293B;
+  --lr-slate-700: #334155;
+  --lr-slate-600: #475569;
+  --lr-slate-500: #64748B;
+  --lr-slate-400: #94A3B8;
+  --lr-slate-300: #CBD5E1;
+  --lr-slate-200: #E2E8F0;
+  --lr-slate-100: #F1F5F9;
+  --lr-slate-50:  #F8FAFC;
+
+  /* ---- SEMANTIC COLORS ---- */
+  --lr-success: #16A34A;
+  --lr-success-bg: #ECFDF5;
+  --lr-warning: #D97706;
+  --lr-warning-bg: #FEF3C7;
+  --lr-error: #DC2626;
+  --lr-error-bg: #FEF2F2;
+  --lr-info: #2563EB;
+  --lr-info-bg: #EFF6FF;
+
+  /* ---- LEAD SCORE COLORS ---- */
+  --lr-score-hot: #14B8A6;         /* 70-100: Hot lead */
+  --lr-score-hot-bg: #CCFBF1;
+  --lr-score-warm: #D97706;        /* 40-69: Warm lead */
+  --lr-score-warm-bg: #FEF3C7;
+  --lr-score-cold: #64748B;        /* 0-39: Cold lead */
+  --lr-score-cold-bg: #F1F5F9;
+
+  /* ---- WEAKNESS BADGE COLORS ---- */
+  --lr-badge-critical: #14B8A6;    /* Critical weakness = good lead signal */
+  --lr-badge-critical-bg: #CCFBF1;
+  --lr-badge-moderate: #D97706;
+  --lr-badge-moderate-bg: #FEF3C7;
+  --lr-badge-minor: #64748B;
+  --lr-badge-minor-bg: #F1F5F9;
+
+  /* ---- TYPOGRAPHY ---- */
+  --lr-font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --lr-font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+
+  /* Font sizes */
+  --lr-text-xs: 0.75rem;
+  --lr-text-sm: 0.8125rem;
+  --lr-text-base: 0.875rem;
+  --lr-text-md: 1rem;
+  --lr-text-lg: 1.125rem;
+  --lr-text-xl: 1.25rem;
+  --lr-text-2xl: 1.5rem;
+  --lr-text-3xl: 1.875rem;
+
+  /* ---- SPACING ---- */
+  --lr-radius-sm: 6px;
+  --lr-radius-md: 8px;
+  --lr-radius-lg: 12px;
+  --lr-radius-xl: 16px;
+  --lr-radius-2xl: 20px;
+
+  /* ---- SHADOWS ---- */
+  --lr-shadow-sm: 0 1px 2px rgba(15, 43, 46, 0.05);
+  --lr-shadow-md: 0 4px 12px rgba(15, 43, 46, 0.08);
+  --lr-shadow-lg: 0 8px 24px rgba(15, 43, 46, 0.12);
+  --lr-shadow-hover: 0 8px 30px rgba(20, 184, 166, 0.15);
+
+  /* ---- TRANSITIONS ---- */
+  --lr-transition-fast: 150ms ease;
+  --lr-transition-base: 200ms ease;
+  --lr-transition-slow: 300ms ease;
+}

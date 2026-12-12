@@ -5,10 +5,13 @@
     "signIn": "Sign In"
   },
   "filters": {
+    "category": "Category",
+    "categoryAll": "All categories",
+    "subcategory": "Subcategory",
+    "subcategoryAll": "All subcategories",
+    "subcategorySelect": "Select category first",
     "location": "Location",
     "locationAll": "All Estonia",
-    "industry": "Industry",
-    "industryAll": "All industries",
     "freeSearch": "Free search",
     "freeSearchPlaceholder": "Company name or keyword...",
     "search": "Search",
@@ -20,10 +23,12 @@
     "ratingRange": "Rating",
     "reviewCount": "Review count",
     "scoreRange": "Lead Score",
-    "crossAllIndustries": "All industries: {city}",
-    "crossAllLocations": "One industry across all cities",
+    "counties": "Counties",
+    "cities": "Cities",
+    "crossAllCategories": "All categories: {city}",
+    "crossAllLocations": "Across all locations",
     "crossResults": "results found",
-    "crossSearching": "Searching across all industries and locations..."
+    "crossSearching": "Searching across all categories and locations..."
   },
   "sort": {
     "scoreDesc": "Score (highest)",

@@ -5,10 +5,13 @@
     "signIn": "Logi sisse"
   },
   "filters": {
+    "category": "Kategooria",
+    "categoryAll": "Kõik kategooriad",
+    "subcategory": "Alamkategooria",
+    "subcategoryAll": "Kõik alamkategooriad",
+    "subcategorySelect": "Vali kategooria enne",
     "location": "Asukoht",
     "locationAll": "Kogu Eesti",
-    "industry": "Valdkond",
-    "industryAll": "Kõik valdkonnad",
     "freeSearch": "Vabaotsing",
     "freeSearchPlaceholder": "Ettevõtte nimi või märksõna...",
     "search": "Otsi",
@@ -20,10 +23,12 @@
     "ratingRange": "Hinnang",
     "reviewCount": "Arvustuste arv",
     "scoreRange": "Lead Score",
-    "crossAllIndustries": "Kõik valdkonnad: {city}",
-    "crossAllLocations": "Üks valdkond kõigis linnades",
+    "counties": "Maakonnad",
+    "cities": "Linnad",
+    "crossAllCategories": "Kõik kategooriad: {city}",
+    "crossAllLocations": "Kõigis asukohtades",
     "crossResults": "tulemust leitud",
-    "crossSearching": "Otsin kõigist valdkondadest ja asukohtadest..."
+    "crossSearching": "Otsin kõigist kategooriatest ja asukohtadest..."
   },
   "sort": {
     "scoreDesc": "Score (kõrgeim)",

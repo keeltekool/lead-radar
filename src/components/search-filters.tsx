@@ -2,23 +2,25 @@
 
 import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { INDUSTRIES, ESTONIAN_CITIES } from "@/data/industries";
+import { INDUSTRY_CATEGORIES, ESTONIAN_COUNTIES, ESTONIAN_CITIES, getCategoryById, getLocationById } from "@/data/industries";
 
 export interface SearchParams {
   query: string;
   location: string;
-  crossMode?: "all-industries" | "all-locations" | null;
-  industryId?: string;
+  crossMode?: "all-categories" | "all-locations" | null;
+  categoryId?: string;
+  subcategoryId?: string;
   cityName?: string;
 }
 
 interface SearchFiltersProps {
   onSearch: (filters: SearchParams) => void;
   isLoading: boolean;
-  initialIndustry?: string;
+  initialCategory?: string;
+  initialSubcategory?: string;
   initialCity?: string;
   initialFreeText?: string;
-  onFilterChange?: (industry: string, city: string, freeText: string) => void;
+  onFilterChange?: (category: string, subcategory: string, city: string, freeText: string) => void;
 }
 
 const selectClasses =
@@ -29,66 +31,82 @@ const inputClasses =
 
 const labelClasses = "block text-xs font-semibold text-slate-600 uppercase tracking-wide mb-1.5";
 
-export default function SearchFilters({ onSearch, isLoading, initialIndustry = "", initialCity = "", initialFreeText = "", onFilterChange }: SearchFiltersProps) {
+export default function SearchFilters({ onSearch, isLoading, initialCategory = "", initialSubcategory = "", initialCity = "", initialFreeText = "", onFilterChange }: SearchFiltersProps) {
   const t = useTranslations("filters");
   const locale = useLocale();
 
-  const [industry, setIndustry] = useState(initialIndustry);
+  const [category, setCategory] = useState(initialCategory);
+  const [subcategory, setSubcategory] = useState(initialSubcategory);
   const [city, setCity] = useState(initialCity);
   const [freeText, setFreeText] = useState(initialFreeText);
 
-  const updateIndustry = (v: string) => {
-    setIndustry(v);
-    onFilterChange?.(v, city, freeText);
+  const selectedCategory = getCategoryById(category);
+  const subcategories = selectedCategory?.subcategories ?? [];
+
+  const updateCategory = (v: string) => {
+    setCategory(v);
+    setSubcategory("");
+    onFilterChange?.(v, "", city, freeText);
+  };
+  const updateSubcategory = (v: string) => {
+    setSubcategory(v);
+    onFilterChange?.(category, v, city, freeText);
   };
   const updateCity = (v: string) => {
     setCity(v);
-    onFilterChange?.(industry, v, freeText);
+    onFilterChange?.(category, subcategory, v, freeText);
   };
   const updateFreeText = (v: string) => {
     setFreeText(v);
-    onFilterChange?.(industry, city, v);
+    onFilterChange?.(category, subcategory, city, v);
   };
 
   const handleSearch = () => {
-    const selectedIndustry = INDUSTRIES.find(i => i.id === industry);
-    const selectedCity = ESTONIAN_CITIES.find(c => c.id === city);
+    const selectedLocation = getLocationById(city);
+    const sub = subcategories.find(s => s.id === subcategory);
 
-    // Cross-search: all industries in one city
-    if (!industry && city && !freeText.trim()) {
+    // Cross-search: no category + location → all categories in that location
+    if (!category && city && !freeText.trim()) {
       onSearch({
         query: "",
-        location: selectedCity?.name || "",
-        crossMode: "all-industries",
-        cityName: selectedCity?.name || "",
+        location: selectedLocation?.searchName || "",
+        crossMode: "all-categories",
+        cityName: selectedLocation?.name || "",
       });
       return;
     }
 
-    // Cross-search: one industry across all cities
-    if (industry && !city && !freeText.trim()) {
+    // Cross-search: category/subcategory + no location → across all locations
+    if ((category || subcategory) && !city && !freeText.trim()) {
       onSearch({
         query: "",
         location: "",
         crossMode: "all-locations",
-        industryId: industry,
+        categoryId: category,
+        subcategoryId: sub?.id,
       });
       return;
     }
 
-    // Normal single search
+    // Normal search — use category-level search term as the broad query
     let query = "";
     if (freeText.trim()) {
       query = freeText.trim();
-    } else if (selectedIndustry) {
-      query = locale === "et" ? selectedIndustry.searchTermEt : selectedIndustry.searchTermEn;
+    } else if (selectedCategory) {
+      query = locale === "et" ? selectedCategory.searchTermEt : selectedCategory.searchTermEn;
     }
 
-    const location = selectedCity?.name || "";
+    const location = selectedLocation?.searchName || "";
 
     if (!query && !location) return;
 
-    onSearch({ query, location, crossMode: null });
+    onSearch({
+      query,
+      location,
+      crossMode: null,
+      categoryId: category,
+      subcategoryId: sub?.id,  // passed as includedType filter (optional)
+    });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -98,23 +116,43 @@ export default function SearchFilters({ onSearch, isLoading, initialIndustry = "
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-card">
       <div className="p-5">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          {/* Category */}
           <div>
-            <label className={labelClasses}>{t("industry")}</label>
+            <label className={labelClasses}>{t("category")}</label>
             <select
-              value={industry}
-              onChange={(e) => updateIndustry(e.target.value)}
+              value={category}
+              onChange={(e) => updateCategory(e.target.value)}
               className={selectClasses}
             >
-              <option value="">{t("industryAll")}</option>
-              {INDUSTRIES.map((ind) => (
-                <option key={ind.id} value={ind.id}>
-                  {locale === "et" ? ind.labelEt : ind.labelEn}
+              <option value="">{t("categoryAll")}</option>
+              {INDUSTRY_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {locale === "et" ? cat.labelEt : cat.labelEn}
                 </option>
               ))}
             </select>
           </div>
 
+          {/* Subcategory */}
+          <div>
+            <label className={labelClasses}>{t("subcategory")}</label>
+            <select
+              value={subcategory}
+              onChange={(e) => updateSubcategory(e.target.value)}
+              disabled={!category}
+              className={selectClasses}
+            >
+              <option value="">{category ? t("subcategoryAll") : t("subcategorySelect")}</option>
+              {subcategories.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {locale === "et" ? sub.labelEt : sub.labelEn}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Location */}
           <div>
             <label className={labelClasses}>{t("location")}</label>
             <select
@@ -123,13 +161,21 @@ export default function SearchFilters({ onSearch, isLoading, initialIndustry = "
               className={selectClasses}
             >
               <option value="">{t("locationAll")}</option>
-              {ESTONIAN_CITIES.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
+              <optgroup label={t("counties")}>
+                {ESTONIAN_COUNTIES.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </optgroup>
+              <optgroup label={t("cities")}>
+                {ESTONIAN_CITIES.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </optgroup>
             </select>
           </div>
 
-          <div>
+          {/* Free search */}
+          <div className="xl:col-span-2">
             <label className={labelClasses}>{t("freeSearch")}</label>
             <input
               type="text"
@@ -141,6 +187,7 @@ export default function SearchFilters({ onSearch, isLoading, initialIndustry = "
             />
           </div>
 
+          {/* Search button */}
           <div className="flex items-end">
             <button
               onClick={handleSearch}

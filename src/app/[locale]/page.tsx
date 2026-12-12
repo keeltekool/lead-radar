@@ -21,7 +21,8 @@ const STORAGE_KEY = "lr-search-state";
 interface PersistedState {
   results: ScoredPlace[];
   sortBy: string;
-  industry: string;
+  category: string;
+  subcategory: string;
   city: string;
   freeText: string;
 }
@@ -66,7 +67,8 @@ export default function SearchPage() {
   const [enriching, setEnriching] = useState(false);
   const [crossSearchLabel, setCrossSearchLabel] = useState<string | null>(null);
 
-  const [filterIndustry, setFilterIndustry] = useState(cached.current?.industry ?? "");
+  const [filterCategory, setFilterCategory] = useState(cached.current?.category ?? "");
+  const [filterSubcategory, setFilterSubcategory] = useState(cached.current?.subcategory ?? "");
   const [filterCity, setFilterCity] = useState(cached.current?.city ?? "");
   const [filterFreeText, setFilterFreeText] = useState(cached.current?.freeText ?? "");
 
@@ -87,12 +89,13 @@ export default function SearchPage() {
       saveState({
         results,
         sortBy,
-        industry: filterIndustry,
+        category: filterCategory,
+        subcategory: filterSubcategory,
         city: filterCity,
         freeText: filterFreeText,
       });
     }
-  }, [results, sortBy, filterIndustry, filterCity, filterFreeText]);
+  }, [results, sortBy, filterCategory, filterSubcategory, filterCity, filterFreeText]);
 
   const handleSearch = useCallback(async (filters: SearchParams) => {
     setIsLoading(true);
@@ -101,16 +104,20 @@ export default function SearchPage() {
     setCrossSearchLabel(null);
 
     try {
-      // Cross-search mode: all industries in one city, or one industry across all cities
+      // Cross-search mode
       if (filters.crossMode) {
         const params = new URLSearchParams();
         params.set("mode", filters.crossMode);
 
-        if (filters.crossMode === "all-industries" && filters.cityName) {
+        if (filters.crossMode === "all-categories" && filters.cityName) {
           params.set("city", filters.cityName);
-          setCrossSearchLabel(tFilters("crossAllIndustries", { city: filters.cityName }));
-        } else if (filters.crossMode === "all-locations" && filters.industryId) {
-          params.set("industry", filters.industryId);
+          setCrossSearchLabel(tFilters("crossAllCategories", { city: filters.cityName }));
+        } else if (filters.crossMode === "all-locations") {
+          if (filters.subcategoryId) {
+            params.set("subcategory", filters.subcategoryId);
+          } else if (filters.categoryId) {
+            params.set("category", filters.categoryId);
+          }
           setCrossSearchLabel(tFilters("crossAllLocations"));
         }
 
@@ -139,6 +146,7 @@ export default function SearchPage() {
       const params = new URLSearchParams();
       if (filters.query) params.set("q", filters.query);
       if (filters.location) params.set("location", filters.location);
+      if (filters.subcategoryId) params.set("type", filters.subcategoryId);
 
       const res = await fetch(`/api/search?${params.toString()}`);
       const data = await res.json();
@@ -283,11 +291,13 @@ export default function SearchPage() {
       <SearchFilters
         onSearch={handleSearch}
         isLoading={isLoading}
-        initialIndustry={filterIndustry}
+        initialCategory={filterCategory}
+        initialSubcategory={filterSubcategory}
         initialCity={filterCity}
         initialFreeText={filterFreeText}
-        onFilterChange={(industry, city, freeText) => {
-          setFilterIndustry(industry);
+        onFilterChange={(category, subcategory, city, freeText) => {
+          setFilterCategory(category);
+          setFilterSubcategory(subcategory);
           setFilterCity(city);
           setFilterFreeText(freeText);
         }}

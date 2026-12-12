@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { INDUSTRIES, ESTONIAN_CITIES } from "@/data/industries";
+import { INDUSTRY_CATEGORIES, ESTONIAN_COUNTIES, getCategoryById, getSubcategoryById } from "@/data/industries";
 
 const PLACES_API_KEY = process.env.GOOGLE_PLACES_API_KEY!;
 const FIELD_MASK = [
@@ -30,8 +30,11 @@ interface PlaceResult {
   [key: string]: unknown;
 }
 
-async function searchPlaces(textQuery: string): Promise<PlaceResult[]> {
+async function searchPlaces(textQuery: string, includedType?: string): Promise<PlaceResult[]> {
   try {
+    const body: Record<string, unknown> = { textQuery, languageCode: "et", pageSize: 20 };
+    if (includedType) body.includedType = includedType;
+
     const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
       method: "POST",
       headers: {
@@ -39,7 +42,7 @@ async function searchPlaces(textQuery: string): Promise<PlaceResult[]> {
         "X-Goog-Api-Key": PLACES_API_KEY,
         "X-Goog-FieldMask": FIELD_MASK,
       },
-      body: JSON.stringify({ textQuery, languageCode: "et", pageSize: 20 }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -49,58 +52,76 @@ async function searchPlaces(textQuery: string): Promise<PlaceResult[]> {
   }
 }
 
-// GET /api/search/cross?mode=all-industries&city=Tallinn
-// GET /api/search/cross?mode=all-locations&industry=construction
+function dedup(results: PromiseSettledResult<PlaceResult[]>[]): PlaceResult[] {
+  const seen = new Set<string>();
+  const merged: PlaceResult[] = [];
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    for (const place of r.value) {
+      if (!seen.has(place.id)) {
+        seen.add(place.id);
+        merged.push(place);
+      }
+    }
+  }
+  return merged;
+}
+
+// GET /api/search/cross?mode=all-categories&city=Tallinn
+// GET /api/search/cross?mode=all-locations&subcategory=car_repair
+// GET /api/search/cross?mode=all-locations&category=automotive
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const mode = searchParams.get("mode");
   const city = searchParams.get("city") || "";
-  const industryId = searchParams.get("industry") || "";
+  const categoryId = searchParams.get("category") || "";
+  const subcategoryId = searchParams.get("subcategory") || "";
 
-  if (mode === "all-industries" && city) {
-    // Search every industry in this city — run in parallel batches
-    const queries = INDUSTRIES.map((ind) => `${ind.searchTermEt} ${city}`);
-    const results = await Promise.allSettled(queries.map(searchPlaces));
-
-    const seen = new Set<string>();
-    const merged: PlaceResult[] = [];
-    for (const r of results) {
-      if (r.status !== "fulfilled") continue;
-      for (const place of r.value) {
-        if (!seen.has(place.id)) {
-          seen.add(place.id);
-          merged.push(place);
-        }
-      }
-    }
-
-    return NextResponse.json({ places: merged });
+  // Mode 1: All categories in one location — broad category search terms, no includedType
+  if (mode === "all-categories" && city) {
+    const queries = INDUSTRY_CATEGORIES.map((cat) => ({
+      query: `${cat.searchTermEt} ${city}`,
+    }));
+    const results = await Promise.allSettled(
+      queries.map((q) => searchPlaces(q.query))
+    );
+    return NextResponse.json({ places: dedup(results) });
   }
 
-  if (mode === "all-locations" && industryId) {
-    const industry = INDUSTRIES.find((i) => i.id === industryId);
-    if (!industry) {
-      return NextResponse.json({ error: "Unknown industry" }, { status: 400 });
-    }
-
-    // Search this industry in every city — run in parallel batches
-    const queries = ESTONIAN_CITIES.map((c) => `${industry.searchTermEt} ${c.name}`);
-    const results = await Promise.allSettled(queries.map(searchPlaces));
-
-    const seen = new Set<string>();
-    const merged: PlaceResult[] = [];
-    for (const r of results) {
-      if (r.status !== "fulfilled") continue;
-      for (const place of r.value) {
-        if (!seen.has(place.id)) {
-          seen.add(place.id);
-          merged.push(place);
-        }
+  // Mode 2: Category or subcategory across all counties
+  if (mode === "all-locations") {
+    if (subcategoryId) {
+      const sub = getSubcategoryById(subcategoryId);
+      if (!sub) {
+        return NextResponse.json({ error: "Unknown subcategory" }, { status: 400 });
       }
+      const queries = ESTONIAN_COUNTIES.map((c) => ({
+        query: `${sub.searchTermEt} ${c.searchName}`,
+        type: sub.id,
+      }));
+      const results = await Promise.allSettled(
+        queries.map((q) => searchPlaces(q.query, q.type))
+      );
+      return NextResponse.json({ places: dedup(results) });
     }
 
-    return NextResponse.json({ places: merged });
+    if (categoryId) {
+      const category = getCategoryById(categoryId);
+      if (!category) {
+        return NextResponse.json({ error: "Unknown category" }, { status: 400 });
+      }
+      // Broad category search across all counties
+      const queries = ESTONIAN_COUNTIES.map((c) => ({
+        query: `${category.searchTermEt} ${c.searchName}`,
+      }));
+      const results = await Promise.allSettled(
+        queries.map((q) => searchPlaces(q.query))
+      );
+      return NextResponse.json({ places: dedup(results) });
+    }
+
+    return NextResponse.json({ error: "subcategory or category required for all-locations" }, { status: 400 });
   }
 
-  return NextResponse.json({ error: "mode must be all-industries or all-locations" }, { status: 400 });
+  return NextResponse.json({ error: "mode must be all-categories or all-locations" }, { status: 400 });
 }
